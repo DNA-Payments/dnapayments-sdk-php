@@ -3,7 +3,7 @@
     "description": "DNA payments library for php",
     "license": "MIT",
     "type": "library",
-    "version": "2.2.2",
+    "version": "2.2.3",
     "authors": [
         {
             "name": "Nurbol Sarsenbayev",
@@ -16,10 +16,10 @@
         }
     },
     "require": {
-        "symfony/deprecation-contracts": "2.5.3",
-        "guzzlehttp/guzzle": "^7.9"
+        "symfony/deprecation-contracts": "^2.5 || ^3.0",
+        "guzzlehttp/guzzle": "^7.10"
     },
     "require-dev": {
-        "phpunit/phpunit": "9.6"
+        "phpunit/phpunit": "^10.5 || ^11"
     }
 }
