@@ -8,7 +8,24 @@ use DNAPayments\Util\LZCompressor\LZString;
 use DNAPayments\Util\RequestException;
 
 class DNAPayments {
+    private static $defaultConfig = [
+        'isTestMode' => false,
+        'scopes' => [],
+        'isEnableDonation' => null,
+        'autoRedirectDelayInMs' => null,
+        'paymentTimeoutInSeconds' => null,
+        'allowSavingCards' => null,
+        'cards' => null,
+        'disabledCardSchemes' => null,
+        'locale' => null
+    ];
+
     public function __construct($config = null) {
+        // A new instance with a config starts from the defaults, so it does not inherit test mode
+        // or other options from an instance created earlier in the same process.
+        if (!empty($config)) {
+            self::$config = self::$defaultConfig;
+        }
         self::configure($config);
     }
 
@@ -208,10 +225,10 @@ class DNAPayments {
     }
 
     public function get_transactions_by_field($client_token, $field_value, $field_name = null) {
-        $url = self::getPath()->apiUrl . '/v2/transactions/' . $field_value . '/list';
+        $url = self::getPath()->apiUrl . '/v2/transactions/' . rawurlencode((string) $field_value) . '/list';
 
         if ($field_name) {
-            $url .= '?field=' . $field_name;
+            $url .= '?' . http_build_query(['field' => (string) $field_name]);
         }
 
         $response = HTTPRequester::HTTPGet($url, $this->getJSONHeader($client_token));
@@ -255,8 +272,8 @@ class DNAPayments {
         return sprintf(
             "%s://%s%s",
             isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] != 'off' ? 'https' : 'http',
-            $_SERVER['SERVER_NAME'],
-            $_SERVER['REQUEST_URI']
+            isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : 'localhost',
+            isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/'
         );
     }
 

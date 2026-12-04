@@ -2,6 +2,7 @@
 namespace DNAPayments\Util;
 
 use GuzzleHttp\Client;
+use DNAPayments\Util\RequestException;
 
 class HTTPRequester
 {
@@ -14,7 +15,7 @@ class HTTPRequester
      * @param array $options
      * @return      HTTP-Response body or an empty string if the request fails or is empty
      */
-    public static function HTTPGet($url, array $headers, array $data = null)
+    public static function HTTPGet($url, array $headers, ?array $data = null)
     {
         return self::HTTPRequest('GET', $url, $headers, $data);
     }
@@ -39,7 +40,7 @@ class HTTPRequester
      * @return array HTTP-Response body or an empty string if the request fails or is empty
      * @throws \Exception
      */
-    public static function HTTPPut($url, array $headers, array $data = null)
+    public static function HTTPPut($url, array $headers, ?array $data = null)
     {
         return self::HTTPRequest('PUT', $url, $headers, $data);
     }
@@ -72,14 +73,33 @@ class HTTPRequester
         }
 
         if (self::$httpClient === null) {
-            self::$httpClient = new Client();
+            self::$httpClient = new Client([
+                'connect_timeout' => 5,
+                'timeout' => 30,
+                // Let the SDK check the status and throw RequestException with DNA's error details.
+                'http_errors' => false,
+            ]);
         }
 
         $raw_response = self::$httpClient->request($method, $url, $options);
+        $status = $raw_response->getStatusCode();
+        $body = (string) $raw_response->getBody();
+
+        $response = null;
+        if ($body !== '') {
+            $response = json_decode($body, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw new RequestException(
+                    ['status' => $status, 'response' => null],
+                    'code',
+                    'Invalid JSON response from DNA Payments (HTTP ' . $status . ')'
+                );
+            }
+        }
 
         return [
-            "status" => $raw_response->getStatusCode(),
-            "response" => json_decode($raw_response->getBody(), true)
+            "status" => $status,
+            "response" => $response
         ];
     }
 }
